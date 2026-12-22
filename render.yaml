@@ -1,0 +1,38 @@
+# Note: Render's free tier allows 1 active free PostgreSQL database per workspace.
+# If you already have a free Postgres DB on Render, remove the `databases:` block below
+# and set `DATABASE_URL` manually in Render Dashboard (or use Neon/Supabase) without deleting existing data.
+databases:
+  - name: realtime-db
+    databaseName: realtime
+    user: realtime
+    plan: free
+    region: oregon
+
+services:
+  - type: web
+    name: realtime-api
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm install --legacy-peer-deps --include=dev --workspace=@realtime/contracts --workspace=@realtime/validators --workspace=@realtime/api --include-workspace-root && npm run build:contracts && npx prisma generate --schema=apps/api/prisma/schema.prisma && npm run build --workspace=@realtime/api
+    startCommand: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma && npm run start --workspace=@realtime/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: realtime-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        value: https://realtime-web-flax.vercel.app
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: EMAIL_PROVIDER
+        value: dev-console
+      - key: PUSH_PROVIDER
+        value: unconfigured
